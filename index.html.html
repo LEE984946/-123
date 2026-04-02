@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>토목 계산기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --accent: #4f8ef7;
+    --accent2: #7eb8f7;
+    --text: #e8eaf0;
+    --text2: #8b90a8;
+    --text3: #555a75;
+    --success: #4fcf8e;
+    --warning: #f7b84f;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Noto Sans KR', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* 헤더 */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    background: rgba(15,17,23,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .logo span { color: var(--text2); }
+
+  .header-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(79,142,247,0.12);
+    color: var(--accent2);
+    border: 1px solid rgba(79,142,247,0.25);
+    font-family: var(--mono);
+  }
+
+  /* 레이아웃 */
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 6rem;
+  }
+
+  .page-title {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .page-sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 2.5rem;
+  }
+
+  /* 탭 */
+  .tab-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    font-size: 13px;
+    font-family: var(--sans);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+  .tab-btn.active {
+    background: rgba(79,142,247,0.15);
+    border-color: var(--accent);
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  /* 카드 */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+
+  .card-desc {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 1.5rem;
+  }
+
+  /* 섹션 레이블 */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    margin-top: 1.2rem;
+  }
+
+  .section-label:first-of-type { margin-top: 0; }
+
+  /* 입력 그리드 */
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+
+  @media (max-width: 500px) { .input-grid { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+
+  .field label {
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+
+  .input-wrap:focus-within { border-color: var(--accent); }
+
+  .input-wrap input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 9px 12px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: var(--mono);
+    width: 100%;
+  }
+
+  .input-wrap .unit-tag {
+    padding: 0 12px;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    white-space: nowrap;
+    border-left: 1px solid var(--border);
+  }
+
+  /* OC 타입 토글 */
+  .toggle-group {
+    display: flex;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    width: fit-content;
+  }
+
+  .toggle-btn {
+    padding: 8px 20px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-size: 13px;
+    font-family: var(--sans);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .toggle-btn.active {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 500;
+  }
+
+  /* 계산 버튼 */
+  .calc-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: var(--sans);
+    cursor: pointer;
+    margin-top: 1.5rem;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+
+  .calc-btn:hover { opacity: 0.9; }
+  .calc-btn:active { transform: scale(0.99); }
+
+  /* 결과 */
+  .result-area {
+    margin-top: 1.5rem;
+    display: none;
+  }
+
+  .result-area.show { display: block; }
+
+  .result-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+
+  .result-metric {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+  }
+
+  .result-metric.highlight {
+    border-color: rgba(79,142,247,0.4);
+    background: rgba(79,142,247,0.08);
+  }
+
+  .result-metric .r-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  .result-metric .r-value {
+    font-size: 22px;
+    font-weight: 700;
+    font-family: var(--mono);
+    color: var(--text);
+  }
+
+  .result-metric.highlight .r-value { color: var(--accent2); }
+
+  .result-metric .r-unit {
+    font-size: 12px;
+    color: var(--text2);
+    margin-left: 4px;
+  }
+
+  /* 공식 박스 */
+  .formula-box {
+    background: rgba(79,142,247,0.06);
+    border: 1px solid rgba(79,142,247,0.15);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.8;
+  }
+
+  .formula-box strong { color: var(--accent2); font-weight: 600; }
+
+  /* 경고 */
+  .warn-box {
+    background: rgba(247,184,79,0.08);
+    border: 1px solid rgba(247,184,79,0.25);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--warning);
+    margin-top: 1rem;
+    display: none;
+  }
+
+  /* 페이지 전환 */
+  .calc-page { display: none; }
+  .calc-page.active { display: block; }
+
+  /* 푸터 */
+  .footer-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 4rem;
+    font-family: var(--mono);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CIVIL<span>.</span>CALC</div>
+  <div class="header-badge">v1.0 · 토목공학 계산기</div>
+</header>
+
+<div class="container">
+  <h1 class="page-title">토목 계산기</h1>
+  <p class="page-sub">서울과학기술대학교 건설시스템공학과 · 토질역학 계산 도구</p>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showPage('consolidation', this)">압밀 침하량</button>
+    <button class="tab-btn" onclick="showPage('shear', this)">전단강도 (Mohr-Coulomb)</button>
+  </div>
+
+  <!-- ===== 압밀 침하량 ===== -->
+  <div class="calc-page active" id="page-consolidation">
+    <div class="card">
+      <div class="card-title">압밀 침하량 계산기</div>
+      <div class="card-desc">Terzaghi 1차 압밀 이론 기반 · 정규압밀 / 과압밀 지원</div>
+
+      <div class="section-label">압밀 조건</div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" onclick="setOC('NC', this)">정규압밀 (NC)</button>
+        <button class="toggle-btn" onclick="setOC('OC', this)">과압밀 (OC)</button>
+      </div>
+
+      <div class="section-label">흙 특성</div>
+      <div class="input-grid">
+        <div class="field">
+          <label>압축지수 Cc</label>
+          <div class="input-wrap">
+            <input type="number" id="c-Cc" value="0.35" step="0.01" min="0">
+            <span class="unit-tag">—</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>초기 간극비 e₀</label>
+          <div class="input-wrap">
+            <input type="number" id="c-e0" value="0.85" step="0.01" min="0">
+            <span class="unit-tag">—</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>점토층 두께 H</label>
+          <div class="input-wrap">
+            <input type="number" id="c-H" value="5" step="0.1" min="0">
+            <span class="unit-tag">m</span>
+          </div>
+        </div>
+        <div class="field" id="c-Cs-field" style="display:none;">
+          <label>팽창지수 Cs</label>
+          <div class="input-wrap">
+            <input type="number" id="c-Cs" value="0.05" step="0.01" min="0">
+            <span class="unit-tag">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label">응력 조건</div>
+      <div class="input-grid">
+        <div class="field">
+          <label>초기 유효응력 σ'₀</label>
+          <div class="input-wrap">
+            <input type="number" id="c-s0" value="80" step="1" min="0">
+            <span class="unit-tag">kPa</span>
+          </div>
+        </div>
+        <div class="field" id="c-pc-field" style="display:none;">
+          <label>선행압밀응력 σ'c</label>
+          <div class="input-wrap">
+            <input type="number" id="c-pc" value="120" step="1" min="0">
+            <span class="unit-tag">kPa</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>하중 증가량 Δσ</label>
+          <div class="input-wrap">
+            <input type="number" id="c-ds" value="60" step="1" min="0">
+            <span class="unit-tag">kPa</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="calc-btn" onclick="calcConsolidation()">계산하기</button>
+      <div class="warn-box" id="c-warn"></div>
+
+      <div class="result-area" id="c-result">
+        <hr class="result-divider">
+        <div class="result-grid">
+          <div class="result-metric highlight">
+            <div class="r-label">최종 압밀 침하량</div>
+            <div><span class="r-value" id="c-res-m">—</span><span class="r-unit">m</span></div>
+          </div>
+          <div class="result-metric highlight">
+            <div class="r-label">침하량 (mm)</div>
+            <div><span class="r-value" id="c-res-mm">—</span><span class="r-unit">mm</span></div>
+          </div>
+          <div class="result-metric">
+            <div class="r-label">응력비 σ'f / σ'₀</div>
+            <div><span class="r-value" id="c-res-ratio">—</span></div>
+          </div>
+          <div class="result-metric">
+            <div class="r-label">log 값</div>
+            <div><span class="r-value" id="c-res-log">—</span></div>
+          </div>
+        </div>
+        <div class="formula-box" id="c-formula"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 전단강도 ===== -->
+  <div class="calc-page" id="page-shear">
+    <div class="card">
+      <div class="card-title">전단강도 계산기</div>
+      <div class="card-desc">Mohr-Coulomb 파괴 기준 · τ = c + σ·tanφ</div>
+
+      <div class="section-label">흙 강도 정수</div>
+      <div class="input-grid">
+        <div class="field">
+          <label>점착력 c</label>
+          <div class="input-wrap">
+            <input type="number" id="s-c" value="20" step="1" min="0">
+            <span class="unit-tag">kPa</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>내부마찰각 φ</label>
+          <div class="input-wrap">
+            <input type="number" id="s-phi" value="30" step="1" min="0" max="90">
+            <span class="unit-tag">°</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label">응력 조건</div>
+      <div class="input-grid">
+        <div class="field">
+          <label>수직응력 σ</label>
+          <div class="input-wrap">
+            <input type="number" id="s-sigma" value="100" step="1" min="0">
+            <span class="unit-tag">kPa</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="calc-btn" onclick="calcShear()">계산하기</button>
+      <div class="warn-box" id="s-warn"></div>
+
+      <div class="result-area" id="s-result">
+        <hr class="result-divider">
+        <div class="result-grid">
+          <div class="result-metric highlight">
+            <div class="r-label">전단강도 τ</div>
+            <div><span class="r-value" id="s-res-tau">—</span><span class="r-unit">kPa</span></div>
+          </div>
+          <div class="result-metric">
+            <div class="r-label">마찰 성분 σ·tanφ</div>
+            <div><span class="r-value" id="s-res-fric">—</span><span class="r-unit">kPa</span></div>
+          </div>
+          <div class="result-metric">
+            <div class="r-label">점착 성분 c</div>
+            <div><span class="r-value" id="s-res-c">—</span><span class="r-unit">kPa</span></div>
+          </div>
+          <div class="result-metric">
+            <div class="r-label">tanφ 값</div>
+            <div><span class="r-value" id="s-res-tanphi">—</span></div>
+          </div>
+        </div>
+        <div class="formula-box" id="s-formula"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer-note">CIVIL.CALC · 서울과기대 건설시스템공학과 · 계산 결과는 검토 후 사용하세요</p>
+</div>
+
+<script>
+let ocType = 'NC';
+
+function showPage(name, btn) {
+  document.querySelectorAll('.calc-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setOC(type, btn) {
+  ocType = type;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('c-Cs-field').style.display = type === 'OC' ? '' : 'none';
+  document.getElementById('c-pc-field').style.display = type === 'OC' ? '' : 'none';
+}
+
+function showWarn(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 4000);
+}
+
+function calcConsolidation() {
+  document.getElementById('c-warn').style.display = 'none';
+  const Cc = parseFloat(document.getElementById('c-Cc').value) || 0;
+  const e0 = parseFloat(document.getElementById('c-e0').value) || 0;
+  const H  = parseFloat(document.getElementById('c-H').value)  || 0;
+  const s0 = parseFloat(document.getElementById('c-s0').value) || 0;
+  const ds = parseFloat(document.getElementById('c-ds').value) || 0;
+  const sf = s0 + ds;
+
+  if (s0 <= 0 || sf <= 0 || e0 <= 0 || H <= 0) { showWarn('c-warn', '모든 값을 올바르게 입력해주세요.'); return; }
+
+  let Sc = 0, formulaHTML = '';
+
+  if (ocType === 'NC') {
+    const logVal = Math.log10(sf / s0);
+    Sc = (Cc / (1 + e0)) * H * logVal;
+    document.getElementById('c-res-ratio').textContent = (sf / s0).toFixed(3);
+    document.getElementById('c-res-log').textContent = logVal.toFixed(4);
+    formulaHTML = `<strong>정규압밀 (NC)</strong>\nSc = Cc / (1 + e₀) × H × log(σ'f / σ'₀)\n   = ${Cc} / (1 + ${e0}) × ${H} × log(${sf} / ${s0})\n   = ${Sc.toFixed(4)} m`;
+  } else {
+    const Cs = parseFloat(document.getElementById('c-Cs').value) || 0;
+    const pc = parseFloat(document.getElementById('c-pc').value) || 0;
+    if (pc <= s0) { showWarn('c-warn', "선행압밀응력(σ'c)은 초기 유효응력(σ'₀)보다 커야 합니다."); return; }
+    if (sf <= pc) {
+      const logVal = Math.log10(sf / s0);
+      Sc = (Cs / (1 + e0)) * H * logVal;
+      document.getElementById('c-res-ratio').textContent = (sf / s0).toFixed(3);
+      document.getElementById('c-res-log').textContent = logVal.toFixed(4);
+      formulaHTML = `<strong>과압밀 (OC) — σ'f ≤ σ'c</strong>\nSc = Cs / (1 + e₀) × H × log(σ'f / σ'₀)\n   = ${Cs} / (1 + ${e0}) × ${H} × log(${sf} / ${s0})\n   = ${Sc.toFixed(4)} m`;
+    } else {
+      const log1 = Math.log10(pc / s0);
+      const log2 = Math.log10(sf / pc);
+      Sc = ((Cs / (1 + e0)) * H * log1) + ((Cc / (1 + e0)) * H * log2);
+      document.getElementById('c-res-ratio').textContent = (sf / s0).toFixed(3);
+      document.getElementById('c-res-log').textContent = (log1 + log2).toFixed(4);
+      formulaHTML = `<strong>과압밀 (OC) — σ'f > σ'c</strong>\nSc = Cs/(1+e₀)×H×log(σ'c/σ'₀) + Cc/(1+e₀)×H×log(σ'f/σ'c)\n   = ${Sc.toFixed(4)} m`;
+    }
+  }
+
+  document.getElementById('c-res-m').textContent = Sc.toFixed(4);
+  document.getElementById('c-res-mm').textContent = (Sc * 1000).toFixed(1);
+  document.getElementById('c-formula').textContent = formulaHTML;
+  document.getElementById('c-result').classList.add('show');
+}
+
+function calcShear() {
+  document.getElementById('s-warn').style.display = 'none';
+  const c   = parseFloat(document.getElementById('s-c').value) || 0;
+  const phi = parseFloat(document.getElementById('s-phi').value);
+  const sig = parseFloat(document.getElementById('s-sigma').value) || 0;
+
+  if (isNaN(phi) || phi < 0 || phi >= 90) { showWarn('s-warn', '내부마찰각은 0° 이상 90° 미만이어야 합니다.'); return; }
+  if (sig < 0) { showWarn('s-warn', '수직응력은 0 이상이어야 합니다.'); return; }
+
+  const phiRad = phi * Math.PI / 180;
+  const tanPhi = Math.tan(phiRad);
+  const fric   = sig * tanPhi;
+  const tau    = c + fric;
+
+  document.getElementById('s-res-tau').textContent   = tau.toFixed(2);
+  document.getElementById('s-res-fric').textContent  = fric.toFixed(2);
+  document.getElementById('s-res-c').textContent     = c.toFixed(2);
+  document.getElementById('s-res-tanphi').textContent = tanPhi.toFixed(4);
+
+  const formulaHTML =
+    `τ = c + σ · tanφ\n  = ${c} + ${sig} × tan(${phi}°)\n  = ${c} + ${sig} × ${tanPhi.toFixed(4)}\n  = ${tau.toFixed(2)} kPa`;
+  document.getElementById('s-formula').textContent = formulaHTML;
+  document.getElementById('s-result').classList.add('show');
+}
+</script>
+</body>
+</html>
